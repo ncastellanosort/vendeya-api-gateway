@@ -1,0 +1,35 @@
+services:
+  # ── NGINX Load Balancer ───────────────────────────────────
+  nginx:
+    image: nginx:alpine
+    container_name: vendeya-nginx
+    ports:
+      - "${NGINX_EXTERNAL_PORT}:80"
+    environment:
+      - BACKEND_LINUX_HOST=${BACKEND_LINUX_HOST}
+      - BACKEND_WINDOWS_HOST=${BACKEND_WINDOWS_HOST}
+      - BACKEND_PORT=${BACKEND_PORT}
+    volumes:
+      - ./nginx/nginx.conf.template:/etc/nginx/nginx.conf.template:ro
+      - ./nginx/docker-entrypoint.sh:/docker-entrypoint.sh:ro
+    entrypoint: ["/bin/sh", "/docker-entrypoint.sh"]
+    depends_on:
+      - backend-linux
+      - backend-windows
+    restart: unless-stopped
+
+  # ── Backend Linux (primario) ──────────────────────────────
+  backend-linux:
+    build: ./backend
+    container_name: vendeya-backend-linux
+    environment:
+      - SERVER_ID=${SERVER_LINUX_ID}
+    restart: unless-stopped
+
+  # ── Backend Windows (respaldo) ────────────────────────────
+  backend-windows:
+    build: ./backend
+    container_name: vendeya-backend-windows
+    environment:
+      - SERVER_ID=${SERVER_WINDOWS_ID}
+    restart: unless-stopped
